@@ -1,4 +1,4 @@
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/dv4i40wm3rs9/public_html/mfe-update-status-temperature/
+    - export DEPLOYPATH=/home/dv4i40wm3rs9/public_html/mfe-notifications-status-temperature/
     - /bin/cp -r * $DEPLOYPATH
