@@ -1,4 +1,5 @@
 import ApiService from './apiService.js';
+import { getRangeLast8Hours } from '../utils/parsed_date_time.js';
 
 export default class NotificationsService {
     constructor() {
@@ -7,8 +8,9 @@ export default class NotificationsService {
     }
 
     async getNotifications() {
+        const range_date = getRangeLast8Hours();
         return await this.ApiService.post('/getQuery.php', {
-            query: "SELECT * FROM notifications WHERE Date BETWEEN '2026-07-21 07:00:00' AND '2026-07-21 12:00:00'"
+            query: `SELECT * FROM notifications WHERE Date BETWEEN '${range_date.from}' AND '${range_date.to}'`
         });
     }
 }

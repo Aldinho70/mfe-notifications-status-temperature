@@ -5,7 +5,7 @@
 
 import { showLoader, hideLoader } from "./src/components/components/Loader/Loader.js";
 import { Notifications } from "./src/components/Notifications/Notifications.js";
-import NotificationsService from "./src/service/notifications.js";
+import NotificationsService from "./src/service/notifications_service.js";
 
 const notificationsService = new NotificationsService();
 
