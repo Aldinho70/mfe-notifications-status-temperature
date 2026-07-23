@@ -10,7 +10,9 @@ export default class NotificationsService {
     async getNotifications() {
         const range_date = getRangeLast8Hours();
         return await this.ApiService.post('/getQuery.php', {
-            query: `SELECT * FROM notifications WHERE Date BETWEEN '${range_date.from}' AND '${range_date.to}'`
+            query: `SELECT * FROM notifications WHERE Date BETWEEN '${range_date.from}' AND '${range_date.to}' ORDER BY Date DESC`
         });
     }
+
+    
 }
