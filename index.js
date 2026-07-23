@@ -19,6 +19,10 @@ $(async () => {
                 Notifications(notifications);
                 hideLoader();
             }
+
+            const notificationsAgruped = await notificationsService.getNotificationsSummaryByUnit();
+            console.log( notificationsAgruped );
+            
             
             // await WialonService.login(TOKEN_WIALON);
 

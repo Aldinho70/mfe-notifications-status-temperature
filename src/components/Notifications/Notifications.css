@@ -1,0 +1,5 @@
+.notifications-scroll {
+    max-height: 75vh;       /* ajusta según cuánto espacio quieras dejarle */
+    overflow-y: auto;
+    padding-right: 6px;     /* evita que el scrollbar tape la última columna de cards */
+}

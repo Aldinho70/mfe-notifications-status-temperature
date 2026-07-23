@@ -14,5 +14,16 @@ export default class NotificationsService {
         });
     }
 
+    async getNotificationsSummaryByUnit() {
+        const range_date = getRangeLast8Hours();
+        return await this.ApiService.post('/getQuery.php', {
+            query: `SELECT unit_id, COUNT(*) AS total_notifications
+                    FROM notifications
+                    WHERE Date BETWEEN '${range_date.from}' AND '${range_date.to}'
+                    GROUP BY unit_id
+                    ORDER BY total_notifications DESC`
+        });
+    }
+
     
 }

@@ -1,17 +1,49 @@
 export const Notifications = (notifications = {}, options = {}) => {
     const mensajes = notifications.mensaje || [];
-    const itemsPerPage = options.itemsPerPage || 6;
+    const itemsPerPage = options.itemsPerPage || 9;
     let currentPage = 1;
     const totalPages = Math.ceil(mensajes.length / itemsPerPage) || 1;
 
-    $("body").append("<div id='notifications-root' class='container-fluid row'></div>");
+    // Montaje: se crea UNA sola vez (mismo patrón que ya corregimos en Notifications)
+    if ($("#notifications-root").length === 0) {
+        $("body").append(`
+            <div id="notifications-root" class="container-fluid px-3 px-md-4">
 
-    // Contenedores (se crean una sola vez)
-    if ($("#notifications-pagination").length === 0) {
-        $("#notifications-root").append(`<nav id="notifications-pagination" class="col-12 d-flex justify-content-center"></nav>`);
+                <!-- Toolbar: filtros + paginación en una sola barra -->
+                <div id="banner-root" class="d-flex flex-wrap align-items-center justify-content-between gap-3 bg-light border rounded-3 shadow-sm p-1 mb-2">
+
+                    <!-- Filtros agrupados, no botones sueltos -->
+                    <div class="btn-group gap-3" role="group" id="notifications-filters" aria-label="Filtros de notificaciones">
+                        <button class="btn btn-sm btn-primary active" data-filter="all">
+                            <i class="bi bi-grid-fill me-1"></i>Todas
+                        </button>
+                        <button class="btn btn-sm btn-warning active" data-filter="all">
+                            <i class="bi bi-truck me-1"></i>Agrupar por unidad
+                        </button>
+                        <button class="btn btn-sm btn-danger" data-filter="pending">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i>No atendidas
+                        </button>
+                        <button class="btn btn-sm btn-success" data-filter="attended">
+                            <i class="bi bi-check-circle-fill me-1"></i>Atendidas
+                        </button>
+                    </div>
+
+                    <!-- Paginación: propio flex-item, se envuelve debajo en mobile -->
+                    <nav id="notifications-pagination" class="d-flex justify-content-center flex-grow-1 flex-md-grow-0"></nav>
+                </div>
+
+                <!-- Grid de cards 
+                <div id="notifications-container" class="row g-3"></div>-->
+            </div>
+        `);
     }
+
     if ($("#notifications-container").length === 0) {
-        $("#notifications-root").append(`<div id="notifications-container" class="col-12 d-flex flex-wrap justify-content-center gap-2"></div>`);
+        $("#notifications-root").append(`
+            <div id="notifications-container"
+                class="col-12 d-flex flex-wrap justify-content-center gap-2 notifications-scroll">
+            </div>
+        `);
     }
 
     const renderCards = (page) => {
@@ -27,7 +59,7 @@ export const Notifications = (notifications = {}, options = {}) => {
             const renderedNotification = parseNotification(notification?.notification_description || "");
 
             $container.append(`
-                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 d-flex">
+                <div class="col-12 col-sm-6 col-lg-3 col-xl-3 d-flex">
                     <div class="card notification-card shadow-sm flex-fill h-100">
                         <div class="card-header d-flex justify-content-between align-items-center gap-2"
                             style="background-color: ${notification?.color || '#f8f9fa'};">
@@ -42,7 +74,7 @@ export const Notifications = (notifications = {}, options = {}) => {
                         </div>
 
                         <div class="card-body d-flex flex-column">
-                            <ul class="list-unstyled d-flex flex-column gap-2 mb-3 flex-grow-1">
+                            <ul class="list-unstyled d-flex flex-column gap-2 flex-grow-1">
                                 <li class="d-flex align-items-center gap-2 text-muted">
                                     <i class="bi bi-info text-secondary"></i>
                                     <span>Variacion de temperatura</span>
@@ -180,4 +212,5 @@ export const Notifications = (notifications = {}, options = {}) => {
     });
 
     goToPage(1);
+
 };

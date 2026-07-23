@@ -3,8 +3,13 @@
 @import url("../components/components/Table/Table.css");
 @import url("../components/components/Header/Header.css");
 @import url("../components/components/Loader/Loader.css");
+@import url("../components/Notifications/Notifications.css");
 
 #map {
   width: 100%;
   height: 55vh;
+}
+
+body{
+  overflow-y: hidden;
 }
