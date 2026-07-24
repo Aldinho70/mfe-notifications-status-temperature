@@ -1,3 +1,8 @@
+import NotificationsService from "../../service/notifications_service.js";
+import { NotificationsSummary } from "./NotificationsSummary/NotificationsSummary.js";
+
+const notificationsService = new NotificationsService();
+
 export const Notifications = (notifications = {}, options = {}) => {
     const mensajes = notifications.mensaje || [];
     const itemsPerPage = options.itemsPerPage || 9;
@@ -7,42 +12,36 @@ export const Notifications = (notifications = {}, options = {}) => {
     // Montaje: se crea UNA sola vez (mismo patrón que ya corregimos en Notifications)
     if ($("#notifications-root").length === 0) {
         $("body").append(`
-            <div id="notifications-root" class="container-fluid px-3 px-md-4">
+            <div id="notifications-root" class="container-fluid px-3 px-md-4 py-2">
+                <div id="banner-root" class="notifications-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 mb-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="notifications-badge">
+                            <i class="bi bi-bell-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 text-dark fw-semibold">Centro de alertas</h5>
+                            <small class="text-muted">Monitoreo en tiempo real de temperatura y estado</small>
+                        </div>
+                    </div>
 
-                <!-- Toolbar: filtros + paginación en una sola barra -->
-                <div id="banner-root" class="d-flex flex-wrap align-items-center justify-content-between gap-3 bg-light border rounded-3 shadow-sm p-1 mb-2">
-
-                    <!-- Filtros agrupados, no botones sueltos -->
-                    <div class="btn-group gap-3" role="group" id="notifications-filters" aria-label="Filtros de notificaciones">
-                        <button class="btn btn-sm btn-primary active" data-filter="all">
+                    <div class="btn-group flex-wrap gap-2" role="group" id="notifications-filters" aria-label="Filtros de notificaciones">
+                        <button class="btn btn-sm notifications-filter-btn active" data-filter="all" id="btn-all-notifications">
                             <i class="bi bi-grid-fill me-1"></i>Todas
                         </button>
-                        <button class="btn btn-sm btn-warning active" data-filter="all">
+                        <button class="btn btn-sm notifications-filter-btn active" data-filter="all" id="btn-summary-notifications">
                             <i class="bi bi-truck me-1"></i>Agrupar por unidad
-                        </button>
-                        <button class="btn btn-sm btn-danger" data-filter="pending">
-                            <i class="bi bi-exclamation-circle-fill me-1"></i>No atendidas
-                        </button>
-                        <button class="btn btn-sm btn-success" data-filter="attended">
-                            <i class="bi bi-check-circle-fill me-1"></i>Atendidas
                         </button>
                     </div>
 
-                    <!-- Paginación: propio flex-item, se envuelve debajo en mobile -->
                     <nav id="notifications-pagination" class="d-flex justify-content-center flex-grow-1 flex-md-grow-0"></nav>
                 </div>
-
-                <!-- Grid de cards 
-                <div id="notifications-container" class="row g-3"></div>-->
             </div>
         `);
     }
 
     if ($("#notifications-container").length === 0) {
         $("#notifications-root").append(`
-            <div id="notifications-container"
-                class="col-12 d-flex flex-wrap justify-content-center gap-2 notifications-scroll">
-            </div>
+            <div id="notifications-container" class="row g-3 notifications-scroll align-items-stretch"></div>
         `);
     }
 
@@ -53,54 +52,60 @@ export const Notifications = (notifications = {}, options = {}) => {
 
         pageItems.forEach((notification) => {
             const isAttended = !!notification?.attended;
-            const statusClass = isAttended ? "text-bg-success" : "text-bg-warning";
+            const statusClass = isAttended ? "status-pill status-pill--ok" : "status-pill status-pill--pending";
             const statusIcon = isAttended ? "bi-check-circle-fill" : "bi-exclamation-circle-fill";
             const statusLabel = isAttended ? "Atendida" : "No atendida";
             const renderedNotification = parseNotification(notification?.notification_description || "");
+            const tempColor = renderedNotification.temperature != null && renderedNotification.temperature > 30 ? "text-danger" : "text-info";
+            const unitTitle = renderedNotification.unit || "Unidad sin identificar";
 
             $container.append(`
-                <div class="col-12 col-sm-6 col-lg-3 col-xl-3 d-flex">
-                    <div class="card notification-card shadow-sm flex-fill h-100">
-                        <div class="card-header d-flex justify-content-between align-items-center gap-2"
-                            style="background-color: ${notification?.color || '#f8f9fa'};">
-                            <span class="d-flex align-items-center gap-2 text-truncate">
-                                <i class="bi bi-truck text-secondary"></i>
-                                <span>${renderedNotification.unit}</span>
-                            </span>
-                            <span class="badge ${statusClass} d-flex align-items-center gap-1">
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 d-flex">
+                    <div class="card notification-card flex-fill h-100">
+                        <div class="card-header d-flex justify-content-between align-items-start gap-2" style="background: ${notification?.color ? `${notification.color}14` : 'linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%)'};">
+                            <div class="d-flex align-items-center gap-2 text-truncate">
+                                <div class="notifications-badge" style="width: 36px; height: 36px; font-size: 0.95rem; box-shadow: none; background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);">
+                                    <i class="bi bi-truck"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-dark text-truncate">${unitTitle}</div>
+                                    <small class="text-muted">Alerta térmica</small>
+                                </div>
+                            </div>
+                            <span class="${statusClass}">
                                 <i class="bi ${statusIcon}"></i>
                                 ${statusLabel}
                             </span>
                         </div>
 
                         <div class="card-body d-flex flex-column">
-                            <ul class="list-unstyled d-flex flex-column gap-2 flex-grow-1">
-                                <li class="d-flex align-items-center gap-2 text-muted">
-                                    <i class="bi bi-info text-secondary"></i>
-                                    <span>Variacion de temperatura</span>
+                            <ul class="list-unstyled d-flex flex-column gap-2 flex-grow-1 mb-3">
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-info-circle-fill text-primary"></i>
+                                    <span>Variación de temperatura</span>
                                 </li>
 
                                 ${renderedNotification?.speed != null ? `
-                                    <li class="d-flex align-items-center gap-2 text-muted">
+                                    <li class="d-flex align-items-center gap-2">
                                         <i class="bi bi-speedometer2 text-primary"></i>
                                         <span>${renderedNotification.speed} km/h</span>
                                     </li>` : ''}
 
                                 ${renderedNotification?.temperature != null ? `
-                                    <li class="d-flex align-items-center gap-2 text-muted">
-                                        <i class="bi bi-thermometer-half ${renderedNotification.temperature > 30 ? 'text-danger' : 'text-info'}"></i>
+                                    <li class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-thermometer-half ${tempColor}"></i>
                                         <span>${renderedNotification.temperature} °C</span>
                                     </li>` : ''}
 
                                 ${renderedNotification?.ubication != null ? `
-                                    <li class="d-flex align-items-start gap-2 text-muted">
+                                    <li class="d-flex align-items-start gap-2">
                                         <i class="bi bi-pin-map-fill text-secondary mt-1"></i>
                                         <span>${renderedNotification.ubication}</span>
                                     </li>` : ''}
 
                                 ${renderedNotification?.unit == null && renderedNotification?.speed == null &&
                     renderedNotification?.temperature == null && renderedNotification?.ubication == null ? `
-                                    <li class="d-flex align-items-start gap-2 text-muted">
+                                    <li class="d-flex align-items-start gap-2">
                                         <i class="bi bi-chat-left-text-fill text-secondary mt-1"></i>
                                         <span>${notification?.notification_description || 'Descripción de notificación no disponible'}</span>
                                     </li>` : ''}
@@ -209,6 +214,17 @@ export const Notifications = (notifications = {}, options = {}) => {
     $("#notifications-pagination").off("click").on("click", "a.page-link", function (e) {
         e.preventDefault();
         goToPage(parseInt($(this).data("page")));
+    });
+
+    $("#btn-summary-notifications").on("click", async function (e) {
+        await NotificationsSummary();
+    });
+
+    $("#btn-all-notifications").on("click", async function (e) {
+        const notifications = await notificationsService.getNotifications();
+        if( notifications?.mensaje?.length > 0 ) {
+            Notifications(notifications);
+        }
     });
 
     goToPage(1);

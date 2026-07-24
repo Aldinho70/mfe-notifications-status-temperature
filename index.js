@@ -1,34 +1,28 @@
 // import { mapUnits } from "./src/service/guzman.js";
-// import { TOKEN_WIALON } from "./src/config/wialon.config.js";
-// import { GROUPS_FILTER } from "./src/config/guzman.config.js";
 // import { initMap, getLocationsOfUnits } from "./src/components/components/Maps/Maps.js";
 
-import { showLoader, hideLoader } from "./src/components/components/Loader/Loader.js";
-import { Notifications } from "./src/components/Notifications/Notifications.js";
+import { TOKEN_WIALON } from "./src/config/wialon.config.js";
+import { GROUPS_FILTER } from "./src/config/guzman.config.js";
 import NotificationsService from "./src/service/notifications_service.js";
+import { Notifications } from "./src/components/Notifications/Notifications.js";
+import { showLoader, hideLoader } from "./src/components/components/Loader/Loader.js";
 
 const notificationsService = new NotificationsService();
 
 $(async () => {
     const initWialon = async () => {
         try {
-            // showLoader();
+            showLoader();
+            await WialonService.login(TOKEN_WIALON);
+            await WialonService.loadGroupsWithUnits(GROUPS_FILTER);
+
             const notifications = await notificationsService.getNotifications();
-            console.log( notifications );
             if( notifications?.mensaje?.length > 0 ) {
                 Notifications(notifications);
                 hideLoader();
             }
 
             const notificationsAgruped = await notificationsService.getNotificationsSummaryByUnit();
-            console.log( notificationsAgruped );
-            
-            
-            // await WialonService.login(TOKEN_WIALON);
-
-            // const groups_with_units = await WialonService.loadGroupsWithUnits(GROUPS_FILTER);
-            // mapUnits( groups_with_units );
-            
         } catch (err) {
             console.error(err);
         }
@@ -53,5 +47,5 @@ $(async () => {
     await initWialon();
 
     // // Repetir cada 50 segundos
-    setInterval(relouder, 50 * 1000);
+    // setInterval(relouder, 50 * 1000);
 })

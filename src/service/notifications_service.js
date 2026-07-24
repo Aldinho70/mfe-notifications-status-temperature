@@ -10,7 +10,11 @@ export default class NotificationsService {
     async getNotifications() {
         const range_date = getRangeLast8Hours();
         return await this.ApiService.post('/getQuery.php', {
-            query: `SELECT * FROM notifications WHERE Date BETWEEN '${range_date.from}' AND '${range_date.to}' ORDER BY Date DESC`
+            query: `SELECT * 
+                    FROM notifications 
+                    WHERE 
+                        Date BETWEEN '${range_date.from}' AND '${range_date.to}' 
+                    ORDER BY Date DESC`
         });
     }
 
@@ -19,9 +23,20 @@ export default class NotificationsService {
         return await this.ApiService.post('/getQuery.php', {
             query: `SELECT unit_id, COUNT(*) AS total_notifications
                     FROM notifications
-                    WHERE Date BETWEEN '${range_date.from}' AND '${range_date.to}'
+                    WHERE 
+                        Date BETWEEN '${range_date.from}' AND '${range_date.to}'
                     GROUP BY unit_id
                     ORDER BY total_notifications DESC`
+        });
+    }
+
+    async getNotificationsByUnit( unit_id ) {
+        const range_date = getRangeLast8Hours();
+        return await this.ApiService.post('/getQuery.php', {
+            query: `SELECT *
+                    FROM notifications
+                    WHERE unit_id = ${unit_id} AND Date BETWEEN '${range_date.from}' AND '${range_date.to}'
+                    ORDER BY Date DESC`
         });
     }
 
