@@ -45,8 +45,38 @@ export const Notifications = (notifications = {}, options = {}) => {
         `);
     }
 
+    const renderEmptyState = () => {
+        const $container = $("#notifications-container").empty();
+
+        $container.append(`
+            <div class="col-12">
+                <div class="card border-0 shadow-sm text-center py-5" style="background: linear-gradient(135deg, #f8fbff 0%, #f5f9ff 100%);">
+                    <div class="card-body d-flex flex-column align-items-center justify-content-center gap-3">
+                        <div style="width: 110px; height: 110px; border-radius: 50%; background: rgba(37, 99, 235, 0.10); display: flex; align-items: center; justify-content: center;">
+                            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M32 10C21.5 10 13 18.5 13 29V38.5L10 42V45H54V42L51 38.5V29C51 18.5 42.5 10 32 10Z" fill="#60A5FA"/>
+                                <path d="M24 47C24 41.5 27.5 37 32 37C36.5 37 40 41.5 40 47H24Z" fill="#2563EB"/>
+                                <circle cx="32" cy="24" r="8" fill="#FFFFFF"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h6 class="mb-2 fw-semibold text-dark">No hay notificaciones por el momento</h6>
+                            <p class="mb-0 text-muted">Cuando aparezcan alertas térmicas, se mostrarán aquí automáticamente.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `);
+    };
+
     const renderCards = (page) => {
         const $container = $("#notifications-container").empty();
+
+        if (mensajes.length === 0) {
+            renderEmptyState();
+            return;
+        }
+
         const start = (page - 1) * itemsPerPage;
         const pageItems = mensajes.slice(start, start + itemsPerPage);
 

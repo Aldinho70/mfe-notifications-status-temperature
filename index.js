@@ -17,12 +17,9 @@ $(async () => {
             await WialonService.loadGroupsWithUnits(GROUPS_FILTER);
 
             const notifications = await notificationsService.getNotifications();
-            if( notifications?.mensaje?.length > 0 ) {
-                Notifications(notifications);
-                hideLoader();
-            }
+            Notifications(notifications);
+            hideLoader();
 
-            const notificationsAgruped = await notificationsService.getNotificationsSummaryByUnit();
         } catch (err) {
             console.error(err);
         }
@@ -33,11 +30,8 @@ $(async () => {
             console.log('Recargando informacion');
             
             const notifications = await notificationsService.getNotifications();
-            console.log( notifications );
-            if( notifications?.mensaje?.length > 0 ) {
-                Notifications(notifications);
-                // hideLoader();
-            }
+            Notifications(notifications);
+            hideLoader();
 
         } catch (err) {
             console.error(err);
@@ -47,5 +41,5 @@ $(async () => {
     await initWialon();
 
     // // Repetir cada 50 segundos
-    // setInterval(relouder, 50 * 1000);
+    setInterval(relouder, 50 * 1000);
 })
