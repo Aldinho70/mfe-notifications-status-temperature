@@ -79,7 +79,6 @@ const showNotificationsByUnit = async ( unit_id ) => {
         const response =  await notificationService.getNotificationsByUnit( unit_id );
         if( response.status == "ok" ){
             const notifications = response;
-            console.log( notifications );
             Notifications( notifications );
         }
     } catch (error) {

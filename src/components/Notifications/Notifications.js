@@ -1,3 +1,4 @@
+import { Modal, close_modal } from "../components/Modal/Modal.js";
 import NotificationsService from "../../service/notifications_service.js";
 import { NotificationsSummary } from "./NotificationsSummary/NotificationsSummary.js";
 
@@ -5,7 +6,8 @@ const notificationsService = new NotificationsService();
 
 export const Notifications = (notifications = {}, options = {}) => {
     const mensajes = notifications.mensaje || [];
-    const itemsPerPage = options.itemsPerPage || 9;
+    const itemsPerPage = options.itemsPerPage || 8;
+    const session_wialon = WialonService.getSession();
     let currentPage = 1;
     const totalPages = Math.ceil(mensajes.length / itemsPerPage) || 1;
 
@@ -81,21 +83,23 @@ export const Notifications = (notifications = {}, options = {}) => {
         const pageItems = mensajes.slice(start, start + itemsPerPage);
 
         pageItems.forEach((notification) => {
-            const isAttended = !!notification?.attended;
+            const isAttended = notification.resolution != null;
             const statusClass = isAttended ? "status-pill status-pill--ok" : "status-pill status-pill--pending";
             const statusIcon = isAttended ? "bi-check-circle-fill" : "bi-exclamation-circle-fill";
             const statusLabel = isAttended ? "Atendida" : "No atendida";
             const renderedNotification = parseNotification(notification?.notification_description || "");
             const tempColor = renderedNotification.temperature != null && renderedNotification.temperature > 30 ? "text-danger" : "text-info";
             const unitTitle = renderedNotification.unit || "Unidad sin identificar";
+            const unit = session_wialon.getItem(notification.unit_id);
+            const unit_icon = unit?.getIconUrl?.(32) || "";
 
             $container.append(`
                 <div class="col-12 col-sm-6 col-lg-4 col-xl-3 d-flex">
                     <div class="card notification-card flex-fill h-100">
                         <div class="card-header d-flex justify-content-between align-items-start gap-2" style="background: ${notification?.color ? `${notification.color}14` : 'linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%)'};">
                             <div class="d-flex align-items-center gap-2 text-truncate">
-                                <div class="notifications-badge" style="width: 36px; height: 36px; font-size: 0.95rem; box-shadow: none; background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);">
-                                    <i class="bi bi-truck"></i>
+                                <div class="notifications-badge" style="width: 36px; height: 36px; font-size: 0.95rem; box-shadow: none; background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);">
+                                    ${unit_icon ? `<img src="${unit_icon}" alt="${unitTitle}" width="24" height="24" />` : '<i class="bi bi-truck"></i>'}
                                 </div>
                                 <div class="min-w-0">
                                     <div class="fw-semibold text-dark text-truncate">${unitTitle}</div>
@@ -109,23 +113,25 @@ export const Notifications = (notifications = {}, options = {}) => {
                         </div>
 
                         <div class="card-body d-flex flex-column">
+
+                            <!-- Temperatura como dato destacado -->
+                            ${renderedNotification?.temperature != null ? `
+                                <div class="d-flex align-items-center gap-3 p-3 rounded-3 mb-3 bg-body-secondary bg-opacity-50">
+                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-white shadow-sm" style="width:48px;height:48px;">
+                                        <i class="bi bi-thermometer-half fs-5 ${tempColor}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-muted text-uppercase small mb-0" style="letter-spacing:.04em; font-size:.7rem;">Temperatura</div>
+                                        <div class="fs-4 fw-bold lh-1 ${tempColor}">${renderedNotification.temperature}°<small class="fs-6 fw-normal">C</small></div>
+                                    </div>
+                                </div>
+                            ` : ''}
+
                             <ul class="list-unstyled d-flex flex-column gap-2 flex-grow-1 mb-3">
                                 <li class="d-flex align-items-center gap-2">
                                     <i class="bi bi-info-circle-fill text-primary"></i>
                                     <span>Variación de temperatura</span>
                                 </li>
-
-                                ${renderedNotification?.speed != null ? `
-                                    <li class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-speedometer2 text-primary"></i>
-                                        <span>${renderedNotification.speed} km/h</span>
-                                    </li>` : ''}
-
-                                ${renderedNotification?.temperature != null ? `
-                                    <li class="d-flex align-items-center gap-2">
-                                        <i class="bi bi-thermometer-half ${tempColor}"></i>
-                                        <span>${renderedNotification.temperature} °C</span>
-                                    </li>` : ''}
 
                                 ${renderedNotification?.ubication != null ? `
                                     <li class="d-flex align-items-start gap-2">
@@ -133,17 +139,36 @@ export const Notifications = (notifications = {}, options = {}) => {
                                         <span>${renderedNotification.ubication}</span>
                                     </li>` : ''}
 
-                                ${renderedNotification?.unit == null && renderedNotification?.speed == null &&
-                    renderedNotification?.temperature == null && renderedNotification?.ubication == null ? `
+                                ${renderedNotification?.unit == null && renderedNotification?.temperature == null && renderedNotification?.ubication == null ? `
                                     <li class="d-flex align-items-start gap-2">
                                         <i class="bi bi-chat-left-text-fill text-secondary mt-1"></i>
                                         <span>${notification?.notification_description || 'Descripción de notificación no disponible'}</span>
                                     </li>` : ''}
                             </ul>
 
-                            <footer class="blockquote-footer d-flex align-items-center gap-2 mt-auto mb-0">
-                                <i class="bi bi-clock-fill"></i>
-                                ${notification?.date || 'Fecha no disponible'}
+                            <!-- Comentario del monitorista, solo si existe -->
+                            ${notification?.resolution ? `
+                                <div class="border-start border-3 border-success rounded-2 bg-success-subtle bg-opacity-25 p-2 mb-3">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <i class="bi bi-person-check-fill text-warning-emphasis"></i>
+                                        <strong class="small">Comentario del monitorista</strong>
+                                    </div>
+                                    <p class="mb-0 small text-body-secondary">
+                                        ${(notification.resolution == 'otra') ? notification.comment : notification.resolution }
+                                    </p>
+                                </div>
+                            ` : ''}
+
+                            <hr class="mt-auto mb-2">
+                            <footer class="footer d-flex align-items-center justify-content-between gap-2 mb-0 px-1">
+                                <div class="text-muted small">
+                                    <i class="bi bi-clock-fill me-1"></i>
+                                    <span>${notification?.notification_date || 'Fecha no disponible'}</span>
+                                </div>
+                                <button class="btn btn-sm btn-${ isAttended ? 'success' : 'danger'} fw-semibold px-3" ${ isAttended && 'disabled'} onClick="attendNotification('${notification.id}', '${renderedNotification.temperature}', '${unitTitle}')">
+                                    <i class="bi bi-check2-circle me-1"></i>
+                                    ${ isAttended ? 'Atendido' : 'Atender'}
+                                </button>
                             </footer>
                         </div>
                     </div>
@@ -240,6 +265,165 @@ export const Notifications = (notifications = {}, options = {}) => {
         };
     };
 
+    const attendNotification = (notification_id, temperature, unit_name) => {
+        const form = `
+            <form>
+                <div class="mb-3">
+                    <label for="unit_name_input" class="form-label">Unidad</label>
+                    <input type="text" class="form-control" value="${unit_name}" id="unit_name_input" disabled>
+                </div>
+                <div class="mb-3">
+                    <label for="temperature_input" class="form-label">Temperatura</label>
+                    <input type="text" class="form-control" value="${temperature} °C" id="temperature_input" disabled>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Acción tomada</label>
+                    <div class="btn-group w-100" role="group" aria-label="Acción tomada">
+
+                        <input type="radio" class="btn-check" name="action_type" id="ok_check" value="atendida" autocomplete="off">
+                        <label class="btn btn-outline-success" for="ok_check">
+                            <i class="bi bi-check-circle-fill me-1"></i>Atendida
+                        </label>
+
+                        <input type="radio" class="btn-check" name="action_type" id="support_check" value="soporte" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="support_check">
+                            <i class="bi bi-headset me-1"></i>Con soporte tecnico
+                        </label>
+
+                        <input type="radio" class="btn-check" name="action_type" id="other_check" value="otra" autocomplete="off">
+                        <label class="btn btn-outline-secondary" for="other_check">
+                            <i class="bi bi-three-dots me-1"></i>Otra acción
+                        </label>
+
+                    </div>
+                </div>
+
+                <div class="mb-3 d-none" id="comment_wrapper">
+                    <label for="comment_input" class="form-label">
+                        Comentario <span class="text-danger">*</span>
+                    </label>
+                    <textarea class="form-control" id="comment_input" rows="3" placeholder="Describe la acción realizada..."></textarea>
+                    <div class="invalid-feedback">
+                        Por favor describe qué acción se realizó.
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-primary" onClick="sendRequest()" id="btn-attend">Atender</button>
+                <button class="btn btn-primary visually-hidden" type="button" id="btn-attend-loader" disabled>
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span role="status">Enviando ...</span>
+                </button>
+
+                <div class="card text-bg-success mt-3 visually-hidden" id="card-success-attend">
+                    <div class="card-body">
+                        Se atendio notificacion.
+                    </div>
+                </div>
+                <div class="card text-bg-danger mt-3 visually-hidden" id="card-failured-attend">
+                    <div class="card-body">
+                        Fallo en la conexion a base de datos.
+                    </div>
+                </div>
+            </form>
+        `
+        // const sendRequest = async () => {
+        //     const payload = {
+        //         "notification_id": 1,
+        //         "monitorist": "root",
+        //         "comment": "Revisado 1.3",
+        //         "resolution": "ok"
+        //     }
+
+        //     const response = await notificationsService.attendNotification( payload );
+        //     console.log( response );
+        // }
+        // window.sendRequest = sendRequest;
+
+        const sendRequest = async () => {
+            const selectedAction = document.querySelector('input[name="action_type"]:checked');
+
+            // Validación PRIMERO, antes de tocar el loader
+            if (!selectedAction) {
+                alert('Selecciona una acción tomada');
+                return;
+            }
+
+            const resolution = selectedAction.value; // 'atendida' | 'soporte' | 'otra'
+            const comment = commentInput.value.trim();
+
+            if (resolution === 'otra' && !comment) {
+                commentInput.classList.add('is-invalid');
+                commentInput.focus();
+                return;
+            }
+
+            // Helpers para no repetir el show/hide en cada rama
+            const setLoading = (isLoading) => {
+                $("#btn-attend").toggleClass('visually-hidden', isLoading);
+                $("#btn-attend-loader").toggleClass('visually-hidden', !isLoading);
+            };
+
+            // Reinicia mensajes previos antes de un nuevo intento
+            $("#card-success-attend").addClass('visually-hidden');
+            $("#card-failured-attend").addClass('visually-hidden');
+            setLoading(true);
+
+            const payload = {
+                notification_id,
+                monitorist: 'monitoreo1', 
+                comment: comment || '',
+                resolution
+            };
+
+            try {
+                const response = await notificationsService.attendNotification(payload);
+
+                if (response.status === 'ok') {
+                    $("#card-success-attend").removeClass('visually-hidden');
+                    setTimeout(() => {
+                        close_modal(modal);
+                    }, 3000);
+                    // Nota: aquí NO reactivamos el botón porque el modal se va a cerrar
+                } else {
+                    // Respuesta válida pero con error de negocio
+                    $("#card-failured-attend").removeClass('visually-hidden');
+                    setLoading(false);
+                }
+            } catch (error) {
+                console.error('Error al atender la notificación:', error);
+                $("#card-failured-attend").removeClass('visually-hidden');
+                setLoading(false);
+            }
+        };
+        window.sendRequest = sendRequest;
+
+        const modal = Modal({
+            title: `Atender notificacion: ${notification_id}`,
+            body: form,
+        });
+
+        const otherCheck = document.getElementById('other_check');
+        const commentWrapper = document.getElementById('comment_wrapper');
+        const commentInput = document.getElementById('comment_input');
+
+        document.querySelectorAll('input[name="action_type"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                const showComment = otherCheck.checked;
+                commentWrapper.classList.toggle('d-none', !showComment);
+                commentInput.required = showComment;
+
+                if (showComment) {
+                    commentInput.focus();
+                } else {
+                    commentInput.value = ''; // limpia el texto si cambian de opción
+                    commentInput.classList.remove('is-invalid');
+                }
+            });
+        });
+    }
+    window.attendNotification = attendNotification;
+
     // Delegación de eventos: evita listeners duplicados al re-renderizar
     $("#notifications-pagination").off("click").on("click", "a.page-link", function (e) {
         e.preventDefault();
@@ -251,8 +435,8 @@ export const Notifications = (notifications = {}, options = {}) => {
     });
 
     $("#btn-all-notifications").on("click", async function (e) {
-        const notifications = await notificationsService.getNotifications();
-        if( notifications?.mensaje?.length > 0 ) {
+        const notifications = await notificationsService.getNotifications( 24, "attendNotifications" );
+        if (notifications?.mensaje?.length > 0) {
             Notifications(notifications);
         }
     });

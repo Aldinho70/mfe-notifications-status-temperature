@@ -8,6 +8,7 @@ import { Notifications } from "./src/components/Notifications/Notifications.js";
 import { showLoader, hideLoader } from "./src/components/components/Loader/Loader.js";
 
 const notificationsService = new NotificationsService();
+const hour = 24;
 
 $(async () => {
     const initWialon = async () => {
@@ -16,7 +17,7 @@ $(async () => {
             await WialonService.login(TOKEN_WIALON);
             await WialonService.loadGroupsWithUnits(GROUPS_FILTER);
 
-            const notifications = await notificationsService.getNotifications();
+            const notifications = await notificationsService.getNotifications( hour, 'attendNotifications' );
             Notifications(notifications);
             hideLoader();
 
@@ -29,7 +30,7 @@ $(async () => {
         try {
             console.log('Recargando informacion');
             
-            const notifications = await notificationsService.getNotifications();
+            const notifications = await notificationsService.getNotifications( hour, 'attendNotifications' );
             Notifications(notifications);
             hideLoader();
 
@@ -41,5 +42,5 @@ $(async () => {
     await initWialon();
 
     // // Repetir cada 50 segundos
-    setInterval(relouder, 50 * 1000);
+    setInterval(relouder, 5 * 60 * 1000);
 })

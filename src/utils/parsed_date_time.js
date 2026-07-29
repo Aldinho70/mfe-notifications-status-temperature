@@ -18,7 +18,7 @@ export function parseWialonTimestamp(timestamp) {
   }`;
 }
 
-export function getRangeLast8Hours() {
+export function getRangeLast8Hours( hour = 8 ) {
 
     const formatDate = (date) => {
         const year = date.getFullYear();
@@ -32,7 +32,7 @@ export function getRangeLast8Hours() {
     };
 
     const now = new Date();
-    const eightHoursAgo = new Date(now.getTime() - (8 * 60 * 60 * 1000));
+    const eightHoursAgo = new Date(now.getTime() - (hour * 60 * 60 * 1000));
 
     return {
         from: formatDate(eightHoursAgo),
