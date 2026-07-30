@@ -165,7 +165,7 @@ export const Notifications = (notifications = {}, options = {}) => {
                                     <i class="bi bi-clock-fill me-1"></i>
                                     <span>${notification?.notification_date || 'Fecha no disponible'}</span>
                                 </div>
-                                <button class="btn btn-sm btn-${ isAttended ? 'success' : 'danger'} fw-semibold px-3" ${ isAttended && 'disabled'} onClick="attendNotification('${notification.id}', '${renderedNotification.temperature}', '${unitTitle}')">
+                                <button class="btn btn-sm btn-${ isAttended ? 'success' : 'danger'} fw-semibold px-3" ${ isAttended && 'disabled'} onClick="attendNotification('${notification.notification_id}', '${renderedNotification.temperature}', '${unitTitle}')">
                                     <i class="bi bi-check2-circle me-1"></i>
                                     ${ isAttended ? 'Atendido' : 'Atender'}
                                 </button>
@@ -379,6 +379,8 @@ export const Notifications = (notifications = {}, options = {}) => {
             try {
                 const response = await notificationsService.attendNotification(payload);
 
+                console.log( response );
+                
                 if (response.status === 'ok') {
                     $("#card-success-attend").removeClass('visually-hidden');
                     setTimeout(() => {
