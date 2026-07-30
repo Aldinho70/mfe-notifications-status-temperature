@@ -5,11 +5,12 @@ import { NotificationsSummary } from "./NotificationsSummary/NotificationsSummar
 const notificationsService = new NotificationsService();
 
 export const Notifications = (notifications = {}, options = {}) => {
-    const mensajes = notifications.mensaje || [];
+    let mensajes = notifications.mensaje || [];
     const itemsPerPage = options.itemsPerPage || 8;
     const session_wialon = WialonService.getSession();
     let currentPage = 1;
-    const totalPages = Math.ceil(mensajes.length / itemsPerPage) || 1;
+
+    const getTotalPages = () => Math.max(1, Math.ceil(mensajes.length / itemsPerPage));
 
     // Montaje: se crea UNA sola vez (mismo patrón que ya corregimos en Notifications)
     if ($("#notifications-root").length === 0) {
@@ -207,6 +208,7 @@ export const Notifications = (notifications = {}, options = {}) => {
 
     const renderPagination = () => {
         const $pagination = $("#notifications-pagination").empty();
+        const totalPages = getTotalPages();
         if (totalPages <= 1) return;
 
         const $ul = $(`<ul class="pagination"></ul>`);
@@ -243,8 +245,17 @@ export const Notifications = (notifications = {}, options = {}) => {
     };
 
     const goToPage = (page) => {
+        const totalPages = getTotalPages();
         if (page < 1 || page > totalPages) return;
         currentPage = page;
+        renderCards(currentPage);
+        renderPagination();
+    };
+
+    const refreshNotifications = async (page = currentPage) => {
+        const response = await notificationsService.getNotifications(24, "attendNotifications");
+        mensajes = response?.mensaje || [];
+        currentPage = Math.min(page, getTotalPages());
         renderCards(currentPage);
         renderPagination();
     };
@@ -378,15 +389,13 @@ export const Notifications = (notifications = {}, options = {}) => {
 
             try {
                 const response = await notificationsService.attendNotification(payload);
-
-                console.log( response );
-                
                 if (response.status === 'ok') {
                     $("#card-success-attend").removeClass('visually-hidden');
-                    setTimeout(() => {
+                    setTimeout(async () => {
+                        await refreshNotifications(currentPage);
                         close_modal(modal);
                     }, 3000);
-                    // Nota: aquí NO reactivamos el botón porque el modal se va a cerrar
+
                 } else {
                     // Respuesta válida pero con error de negocio
                     $("#card-failured-attend").removeClass('visually-hidden');
