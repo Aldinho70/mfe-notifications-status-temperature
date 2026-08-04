@@ -9,8 +9,31 @@ export const Notifications = (notifications = {}, options = {}) => {
     const itemsPerPage = options.itemsPerPage || 8;
     const session_wialon = WialonService.getSession();
     let currentPage = 1;
+    let currentFilter = 'all'; // 'all' | 'attended' | 'unattended'
 
-    const getTotalPages = () => Math.max(1, Math.ceil(mensajes.length / itemsPerPage));
+    const getFilteredMessages = () => {
+        if (currentFilter === 'attended') return mensajes.filter(n => n.resolution != null);
+        if (currentFilter === 'unattended') return mensajes.filter(n => n.resolution == null);
+        return mensajes;
+    };
+
+    const setFilter = (filter) => {
+        currentFilter = filter;
+        currentPage = 1;
+        // Toggle active class
+        $(".notifications-filter-btn").removeClass('active');
+        if (filter === 'all') {
+            $("#btn-all-notifications").addClass('active');
+        } else if (filter === 'attended') {
+            $("#btn-attended-notifications").addClass('active');
+        } else if (filter === 'unattended') {
+            $("#btn-unattended-notifications").addClass('active');
+        }
+        renderCards(currentPage);
+        renderPagination();
+    };
+
+    const getTotalPages = () => Math.max(1, Math.ceil(getFilteredMessages().length / itemsPerPage));
 
     // Montaje: se crea UNA sola vez (mismo patrón que ya corregimos en Notifications)
     if ($("#notifications-root").length === 0) {
@@ -31,7 +54,13 @@ export const Notifications = (notifications = {}, options = {}) => {
                         <button class="btn btn-sm notifications-filter-btn active" data-filter="all" id="btn-all-notifications">
                             <i class="bi bi-grid-fill me-1"></i>Todas
                         </button>
-                        <button class="btn btn-sm notifications-filter-btn active" data-filter="all" id="btn-summary-notifications">
+                        <button class="btn btn-sm notifications-filter-btn" data-filter="attended" id="btn-attended-notifications">
+                            <i class="bi bi-check2-circle me-1"></i>Atendidas
+                        </button>
+                        <button class="btn btn-sm notifications-filter-btn" data-filter="unattended" id="btn-unattended-notifications">
+                            <i class="bi bi-exclamation-circle me-1"></i>No atendidas
+                        </button>
+                        <button class="btn btn-sm notifications-filter-btn" data-filter="all" id="btn-summary-notifications">
                             <i class="bi bi-truck me-1"></i>Agrupar por unidad
                         </button>
                     </div>
@@ -75,13 +104,15 @@ export const Notifications = (notifications = {}, options = {}) => {
     const renderCards = (page) => {
         const $container = $("#notifications-container").empty();
 
-        if (mensajes.length === 0) {
+        const filtered = getFilteredMessages();
+
+        if (filtered.length === 0) {
             renderEmptyState();
             return;
         }
 
         const start = (page - 1) * itemsPerPage;
-        const pageItems = mensajes.slice(start, start + itemsPerPage);
+        const pageItems = filtered.slice(start, start + itemsPerPage);
 
         pageItems.forEach((notification) => {
             const isAttended = notification.resolution != null;
@@ -338,18 +369,6 @@ export const Notifications = (notifications = {}, options = {}) => {
                 </div>
             </form>
         `
-        // const sendRequest = async () => {
-        //     const payload = {
-        //         "notification_id": 1,
-        //         "monitorist": "root",
-        //         "comment": "Revisado 1.3",
-        //         "resolution": "ok"
-        //     }
-
-        //     const response = await notificationsService.attendNotification( payload );
-        //     console.log( response );
-        // }
-        // window.sendRequest = sendRequest;
 
         const sendRequest = async () => {
             const selectedAction = document.querySelector('input[name="action_type"]:checked');
@@ -446,10 +465,22 @@ export const Notifications = (notifications = {}, options = {}) => {
     });
 
     $("#btn-all-notifications").on("click", async function (e) {
+        // Mostrar todas las notificaciones (limpia filtro cliente)
+        setFilter('all');
         const notifications = await notificationsService.getNotifications( 24, "attendNotifications" );
         if (notifications?.mensaje?.length > 0) {
             Notifications(notifications);
         }
+    });
+
+    $("#btn-attended-notifications").on("click", function (e) {
+        e.preventDefault();
+        setFilter('attended');
+    });
+
+    $("#btn-unattended-notifications").on("click", function (e) {
+        e.preventDefault();
+        setFilter('unattended');
     });
 
     goToPage(1);
